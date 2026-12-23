@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><title>Die Zellers</title>
+<meta name="claude:search" content="Die Zellers: schaurig-schönes 3D-Jump-and-Run mit Kämpfen für einen bis drei Spieler. Kapitel 1 führt nachts aus der Dachkammer über die Dächer von Gerlingen, durch Altstadt, Weinberg und Wald bis vor Schloss Solitude zum kopflosen Reiter. Fünf Figuren, Tastatur, Gamepad oder Touch. Plattformspiel, Abenteuer, Koop.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Die Zellers"><meta name="robots" content="noindex"><meta name="theme-color" content="#1b1c38">
+<link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-180.png">
+<link rel="stylesheet" href="style.css"></head><body>
+<canvas id="bild"></canvas>
+<div id="hud" hidden>
+  <button id="ich" aria-label="Figur wechseln"><img alt=""><span><b></b><i id="herz"></i><i id="akku"><u></u></i></span></button>
+  <div id="rechts"><span id="brez"></span><button id="pz" aria-label="Pause"><svg viewBox="0 0 20 20" width="18"><path d="M5 3h3.5v14H5zM11.5 3H15v14h-3.5z" fill="currentColor"/></svg></button></div>
+  <div id="boss" hidden><b></b><div><i></i></div></div>
+  <div id="ort"></div><div id="tipp" role="status"></div><div id="spruch" role="status"></div>
+</div>
+<div id="touch" hidden><div id="stick"><i></i></div>
+  <button data-t="jump" class="gross">Springen</button><button data-t="hit">Hauen</button><button data-t="roll">Rollen</button><button data-t="duck">Ducken</button><button data-t="lampe">Licht</button></div>
+
+<section id="titel" class="scr"><h1>Die Zellers</h1><p class="unter">Kapitel 1: Der kopflose Reiter</p>
+  <div class="reihe"><button class="los" data-los="allein">Allein spielen</button><button id="weiter" data-los="weiter" hidden>Weiterspielen</button><button data-zu="raum">Zusammen spielen</button></div><claude-share></claude-share></section>
+
+<section id="wahl" class="scr"><h2>Wer geht raus?</h2><div id="figs"></div><p id="ftext"></p>
+  <div class="reihe"><button data-zu="titel">Zurück</button><button class="los" id="start">Los geht’s</button></div></section>
+
+<section id="raum" class="scr"><h2>Zusammen spielen</h2>
+  <div id="r0"><p>Bis zu drei Spieler, jeder an seinem Gerät. Einer macht den Raum auf, die anderen tippen den Code ein.</p><button class="los" id="auf">Raum aufmachen</button><div class="code"><input id="code" maxlength="4" placeholder="Code" aria-label="Raumcode" autocapitalize="characters" autocomplete="off" spellcheck="false"><button id="rein">Mitspielen</button></div></div>
+  <div id="r1" hidden><p>Raumcode</p><strong id="rc"></strong><p id="wer"></p><button class="los" data-zu="wahl">Figur aussuchen</button></div>
+  <p id="rm" role="status"></p><button data-zu="titel" id="rz">Zurück</button></section>
+
+<section id="text" class="scr"><p id="tx"></p><div class="reihe"><button id="tw" class="los">Weiter</button><button id="tu">Überspringen</button></div></section>
+<section id="pause" class="scr"><h2>Pause</h2><p id="pcode"></p><div class="spalte"><button class="los" id="pw">Weiterspielen</button><button id="pc">Zum letzten Speicherpunkt</button><button id="ton">Ton ausschalten</button><button id="pe">Zum Titel</button></div>
+  <p class="tasten">A D W S laufen · Leertaste springen · J hauen · K rollen · C ducken · F Licht · Tab Figur wechseln</p></section>
+<section id="ende" class="scr"><h1>Ende von Kapitel 1</h1><p id="est"></p><div class="reihe"><button class="los" id="en">Noch mal spielen</button><button id="et">Zum Titel</button></div></section>
+<div id="laden"><b>Die Zellers</b><span>Gerlingen wird aufgebaut …</span></div>
+<script>addEventListener('error',e=>{const l=document.getElementById('laden');if(l&&!window.ZELL_LAEUFT)l.lastElementChild.textContent='Das Spiel konnte auf diesem Gerät nicht starten.'},true)</script>
+<script type="module" src="js/main.js"></script>
+</body></html>
