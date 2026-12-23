@@ -308,7 +308,7 @@ let syncing=false;
 async function syncScores(){
   const url=window.ZELL_SCORES;if(!url||syncing||navigator.onLine===false)return;syncing=true;
   try{const g=await fetch(url+'/scores.json',{cache:'no-store'});if(!g.ok)throw 0;const have=await g.json()||{};
-    for(const s of[...save.scores])if(!have[s.id]){const a=await fetch(`${url}/scores/${encodeURIComponent(s.id)}.json`,{method:'PUT',body:JSON.stringify(s)});if(!a.ok)throw 0}
+    for(const s of[...save.scores])if(!have[s.id]){const a=await fetch(`${url}/scores/${encodeURIComponent(s.id)}.json`,{method:'PUT',body:JSON.stringify(s)});if(!a.ok&&a.status>=402)throw 0}
     mergeScores(Object.values(have).sort((a,b)=>b?.p-a?.p));if(scr==='scores')scores()}catch(e){}syncing=false}
 addEventListener('online',syncScores);
 const myName=()=>save.name.trim()||'Pilot';
