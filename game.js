@@ -460,7 +460,7 @@ function begin(i,endless,diff,crew,mine){
   L.gun=1+Math.max(...crew.map(c=>c.up.start||0));L.pow=endless?1:1+Math.min(i,14)*.1+Math.max(0,i-14)*.1;L.turbo=0;
   ships=crew.map((c,k)=>{const g=playerShip(c.type);g.scale.setScalar(SC);scene.add(g);beams[c.slot].material.uniforms.c.value.set(TEAM[c.type][1]);const x=n===1?0:(k-(n-1)/2)*6;return{g,i:c.slot,name:c.name,type:c.type,up:c.up,x,z:2,tx:x,tz:2,vx:0,cd:.4,m:1,beamT:3,beam:0,dr:0,big:0,hp:0,down:false,safe:2.5,rev:0}});
   for(const p of ships)p.hp=p.max=maxHp(p);me=ships.find(p=>p.i===mine);tgt.set(me.x,0,me.z);ult=0;
-  state='play';pauseBy='';warp=1;setSector(endless?0:Math.floor(i/5));show(null);size();
+  state='play';pauseBy='';warp=1;setSector(endless?0:Math.floor(i/5));leaveMenu();show(null);size();
   big(endless?'Highscore-Jagd':LEVELS[i].n,endless?'Halte so lange durch, wie du kannst':`Sektor ${Math.floor(i/5)+1}, Level ${i%5+1}`);snd('warn');
   $('#crew').replaceChildren(...ships.map(p=>{const d=document.createElement('div');d.textContent=p.name;d.style.setProperty('--k',TEAM[p.type][1]);const b=document.createElement('div');b.className='bar';b.append(document.createElement('i'));d.append(b);p.bar=b.firstChild;return d}));
   $('#tags').replaceChildren(...ships.filter(p=>p!==me).map(p=>{const s=document.createElement('span');s.textContent=p.name;p.tag=s;return s}));
@@ -726,7 +726,7 @@ function result(){
   state='menu';show('result');
 }
 function launch(i,endless,diff){
-  leaveMenu();if(net.role==='host'){net.crew=net.crew.map(p=>p.slot===0?net.self(0):p);const crew=net.crew.map(({slot,name,type,up})=>({slot,name,type,up}));evq=[];net.send({t:'go',i,e:endless,d:diff,crew});begin(i,endless,diff,crew,0)}
+  if(net.role==='host'){net.crew=net.crew.map(p=>p.slot===0?net.self(0):p);const crew=net.crew.map(({slot,name,type,up})=>({slot,name,type,up}));evq=[];net.send({t:'go',i,e:endless,d:diff,crew});begin(i,endless,diff,crew,0)}
   else if(!net.role)begin(i,endless,diff,[{slot:0,name:myName(),type:save.ship,up:save.up}],0);
 }
 function toMenu(s){if(net.role==='host'&&state==='play')net.send({t:'m'});state='menu';clearField();L=null;show(s||'title')}
@@ -751,7 +751,7 @@ function card(){
 function shop(){document.querySelectorAll('.bank').forEach(e=>e.textContent=save.gems.toLocaleString('de-DE'));$('#ups').innerHTML=Object.entries(UPS).map(([k,u])=>{const l=save.up[k],f=l>=u.c.length;return`<div class="up"><b>${u.n}</b><p>${u.d}</p><div class="pp">${u.c.map((_,i)=>`<i class="${i<l?'on':''}"></i>`).join('')}</div><button data-u="${k}" ${f||save.gems<u.c[l]?'disabled':''}>${f?'Voll ausgebaut':u.c[l]+' Kristalle'}</button></div>`}).join('')}
 function scores(){const o=$('#table');o.replaceChildren(...save.scores.slice(0,10).map((s,i)=>{const li=document.createElement('li');for(const x of[i+1+'.',s.n,s.p.toLocaleString('de-DE')]){const e=document.createElement('span');e.textContent=x;li.append(e)}const m=document.createElement('small');m.textContent=`Welle ${s.w}, ${DIFFS[s.d].n}`;li.append(m);return li}));$('#shint').textContent=save.scores.length?(window.ZELL_SCORES?navigator.onLine===false?'Du bist offline. Deine Punkte werden hochgeladen, sobald du wieder Netz hast.':'Alle sehen diese Tabelle.':'Sobald ihr euch in einem Raum trefft, gleichen sich eure Tabellen ab.'):'Noch keine Einträge. Die erste Jagd wartet.'}
 function lobby(){
-  const on=!!net.role,no=!net.can();$('#l0').style.display=on?'none':'';$('#l1').style.display=on?'':'none';$('#mk').disabled=$('#jn').disabled=no;if(no)net.msg('Hier in der Vorschau geht nur Einzelspieler. Zusammen spielt ihr, sobald das Spiel auf eurer eigenen Adresse liegt.');
+  const on=!!net.role,no=!net.can();$('#lobby [data-to=back]').textContent=on?'Raum verlassen':'Zurück';$('#l0').style.display=on?'none':'';$('#l1').style.display=on?'':'none';$('#mk').disabled=$('#jn').disabled=no;if(no)net.msg('Hier in der Vorschau geht nur Einzelspieler. Zusammen spielt ihr, sobald das Spiel auf eurer eigenen Adresse liegt.');
   if(!on)return;$('#lc').textContent=net.code;$('#lh').textContent=net.role==='host'?'Diesen Code tippen die anderen ein:':`Du bist im Raum von ${net.lead}.`;
   $('#lp').replaceChildren(...net.crew.map(p=>{const li=document.createElement('li');li.textContent=`${p.name}, ${SHIPS[p.type].n}`;li.style.setProperty('--k',TEAM[p.type][1]);return li}));const b=$('#lgo');b.disabled=net.role!=='host';b.textContent=net.role==='host'?'Level auswählen':`${net.lead} wählt das Level aus`;
 }
@@ -764,7 +764,7 @@ function pause(on){
 }
 document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||b.disabled)return;audio();const d=b.dataset;
-  if(d.to){const to=d.to==='back'?home():d.to;show(to)}else if(d.act==='endless')launch(0,true,save.diff);else if(d.l)launch(+d.l,false,save.diff);else if(d.d){save.diff=+d.d;store();levels()}
+  if(d.to){if(d.to==='back'&&scr==='lobby'){net.stop();net.msg('');show('title')}else show(d.to==='back'?home():d.to)}else if(d.act==='endless')launch(0,true,save.diff);else if(d.l)launch(+d.l,false,save.diff);else if(d.d){save.diff=+d.d;store();levels()}
   else if(d.u){const u=d.u,c=UPS[u].c[save.up[u]];if(save.gems>=c){save.gems-=c;save.up[u]++;store();snd('up');shop();crewChanged()}}
   else if(b.classList.contains('snd')){save.sound=!save.sound;store();if(!save.sound&&ac)ac.suspend().catch(()=>{});else audio();sndText()}
 });
