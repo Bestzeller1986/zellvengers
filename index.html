@@ -23,7 +23,7 @@
   <h1>Zellvengers</h1>
   <input id="name" maxlength="12" placeholder="Dein Spitzname" aria-label="Dein Spitzname" autocomplete="off">
   <div class="col"><button class="go" data-to="levels">Allein spielen</button><button data-act="endless">Highscore-Jagd</button><button data-to="lobby">Zusammen spielen</button><button data-to="hangar">Hangar</button><button data-to="shop">Werkstatt</button><button data-to="scores">Highscores</button></div>
-  <button class="snd small">Ton</button>
+  <div class="low"><button id="sv" class="small" data-to="safe">Spielstand sichern</button><button class="snd small">Ton</button></div>
 </section>
 
 <section id="levels" class="scr"><h2>Sektoren</h2>
@@ -36,6 +36,12 @@
 <section id="shop" class="scr"><h2>Werkstatt</h2><p class="gem big"><svg width="16" height="23" viewBox="0 0 13 19"><path d="M6.5 0 13 9.5 6.5 19 0 9.5z" fill="#ffd23a"/></svg><span class="bank"></span></p><div id="ups"></div><div class="foot"><button data-to="back">Zurück</button></div></section>
 
 <section id="scores" class="scr"><h2>Highscore-Jagd</h2><ol id="table"></ol><p id="shint"></p><div class="foot"><button data-to="back">Zurück</button><button class="go" data-act="endless">Jagd starten</button></div></section>
+
+<section id="safe" class="scr"><h2>Spielstand</h2><p id="sp"></p>
+  <div id="s0"><p>Such dir ein Geheimwort aus. Mit Spitzname und Geheimwort holst du deinen Stand auf jedem Gerät zurück.</p><input id="sn" maxlength="12" placeholder="Dein Spitzname" aria-label="Dein Spitzname" autocomplete="off"><input id="sw" maxlength="30" placeholder="Geheimwort" aria-label="Geheimwort" autocapitalize="none" autocorrect="off" autocomplete="off"><button class="go" id="sg">Sichern oder zurückholen</button></div>
+  <div id="s1"><p>Dein Spielstand wird automatisch online gesichert. Auf einem anderen Gerät gibst du hier denselben Spitznamen und dasselbe Geheimwort ein.</p><button id="sx" class="small">Dieses Gerät trennen</button></div>
+  <p id="sm" role="status"></p><div class="join"><input id="gc" maxlength="24" placeholder="Geschenkcode" aria-label="Geschenkcode" autocomplete="off"><button id="gg">Einlösen</button></div><p id="gm" role="status"></p>
+  <div class="foot"><button data-to="back">Zurück</button></div></section>
 
 <section id="lobby" class="scr"><h2>Zusammen spielen</h2>
   <div id="l0"><p>Bis zu drei Spieler, jeder an seinem Gerät. Einer macht den Raum auf, die anderen tippen den Code ein.</p><button class="go" id="mk">Raum aufmachen</button><div class="join"><input id="code" maxlength="4" placeholder="Code" aria-label="Raumcode" autocapitalize="characters" autocomplete="off"><button id="jn">Mitfliegen</button></div></div>

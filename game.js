@@ -416,12 +416,46 @@ const UPS={
 const LOCK=[null,{b:0},{b:1},{c:200},{c:1000},{f:1},{s:50},{b:2},{c:3000},{w:15},{b:3},{b:4},{b:5},{all:1}],LTXT={b:['die Brutmutter','das Schlachtschiff Kharon','den Knochenwurm','den Moloch','den Leviathan','den Verschlinger']},WPN=['Zwillingslaser','Vierfachlaser','Suchraketen','Streulaser','Plasmastrahl'];
 
 // ---------- Spielstand ----------
-const KEY='zellvengers-1',save={name:'',ship:0,gems:0,done:LEVELS.map(()=>[0,0,0]),up:Object.fromEntries(Object.keys(UPS).map(k=>[k,0])),own:[0],diff:0,scores:[],sound:true};
-try{const d=JSON.parse(localStorage.getItem(KEY));if(d){for(const k of['name','ship','gems','diff','sound'])if(typeof d[k]===typeof save[k])save[k]=d[k];for(const k in save.up)save.up[k]=clamp(d.up?.[k]|0,0,UPS[k].c.length);if(Array.isArray(d.own))save.own=d.own.filter(i=>i>=0&&i<SHIPS.length);if(Array.isArray(d.done))save.done=save.done.map((x,i)=>x.map((_,k)=>clamp(d.done[i]?.[k]|0,0,3)));save.scores=cleanScores(d.scores);save.ship=save.own.includes(save.ship)?save.ship:0;save.diff=clamp(save.diff|0,0,2)}}catch(e){}
-function store(){try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}}
+const KEY='zellvengers-1',save={name:'',ship:0,gems:0,done:LEVELS.map(()=>[0,0,0]),up:Object.fromEntries(Object.keys(UPS).map(k=>[k,0])),own:[0],diff:0,scores:[],sound:true,rev:0,sent:0,key:'',gifts:[],dev:'',led:{}};
+// Einen anderen Stand dazunehmen: Freigespieltes geht nie verloren, Kristalle rechnet das Kassenbuch zusammen
+// Kassenbuch je Gerät: [verdient, ausgegeben]. So lassen sich Stände von zwei Geräten zusammenlegen, ohne dass Kristalle verschwinden.
+const sum=()=>Object.values(save.led).reduce((a,[e,x])=>a+e-x,0);
+function settle(){save.dev=save.dev||Math.random().toString(36).slice(2,8);const d=save.gems-sum(),m=save.led[save.dev]=save.led[save.dev]||[0,0];if(d>0)m[0]+=d;else m[1]-=d}
+function absorb(d){
+  if(!d||typeof d!=='object'||Array.isArray(d))return false;const n=v=>Number.isFinite(v)?Math.max(0,Math.floor(v)):0,newer=n(d.rev)>save.rev||!save.rev&&!save.gems,led=d.led&&typeof d.led==='object'&&Object.keys(d.led).length?d.led:null;
+  if(!save.dev&&/^[a-z0-9]{1,8}$/.test(d.dev))save.dev=d.dev;
+  if(led){if(save.gems!==sum())settle();for(const k of Object.keys(led).slice(0,30))if(/^[a-z0-9]{1,8}$/.test(k)&&Array.isArray(led[k])){const m=save.led[k]||[0,0];save.led[k]=[Math.max(m[0],n(led[k][0])),Math.max(m[1],n(led[k][1]))]}save.gems=Math.max(0,sum())}else if(!save.gems&&!Object.keys(save.led).length)save.gems=n(d.gems);
+  if(newer){for(const k of['diff','sound'])if(typeof d[k]===typeof save[k])save[k]=d[k];save.diff=clamp(save.diff|0,0,2)}
+  for(const k in save.up)save.up[k]=Math.max(save.up[k],clamp(d.up?.[k]|0,0,UPS[k].c.length));
+  if(Array.isArray(d.own))save.own=[...new Set([...save.own,...d.own.filter(i=>Number.isInteger(i)&&i>=0&&i<SHIPS.length)])].sort((a,b)=>a-b);
+  if(Array.isArray(d.done))save.done=save.done.map((x,i)=>x.map((v,k)=>Math.max(v,clamp(d.done[i]?.[k]|0,0,3))));
+  if(Array.isArray(d.gifts))save.gifts=[...new Set([...save.gifts,...d.gifts.map(String)])].slice(0,40);
+  if(newer&&save.own.includes(d.ship))save.ship=d.ship;if(!save.name&&typeof d.name==='string')save.name=d.name.slice(0,12);if(!save.key&&/^[0-9a-f]{32}$/.test(d.key)){save.key=d.key;save.sent=n(d.sent)}
+  const m=new Map();for(const q of[...save.scores,...cleanScores(d.scores)])m.set(q.id,q);save.scores=[...m.values()].sort((x,y)=>y.p-x.p).slice(0,20);save.rev=Math.max(save.rev,n(d.rev));return true}
+// Zwei Ablagen auf dem Gerät. Erst wenn beide gelesen sind, wird geschrieben: ein leerer Start darf nie einen alten Stand überschreiben.
+const readLocal=()=>{try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}};
+const idb=(mode,fn)=>new Promise((ok,no)=>{const o=indexedDB.open('zellvengers',1);o.onupgradeneeded=()=>o.result.createObjectStore('s');o.onerror=()=>no(o.error);o.onsuccess=()=>{const x=o.result.transaction('s',mode),q=fn(x.objectStore('s'));x.oncomplete=()=>{ok(q.result);o.result.close()};x.onerror=x.onabort=()=>{no(x.error);o.result.close()}}});
+let ready=false,cloudT=0,found=absorb(readLocal());
+function store(){settle();save.rev++;if(ready)write()}
+function write(){const j=JSON.stringify(save);try{localStorage.setItem(KEY,j)}catch(e){}try{idb('readwrite',o=>o.put(j,'save')).catch(()=>{})}catch(e){}if(save.key){clearTimeout(cloudT);cloudT=setTimeout(syncSave,2500)}}
+async function recover(){
+  let j=null;try{j=await Promise.race([idb('readonly',o=>o.get('save')),new Promise(k=>setTimeout(k,2500))])}catch(e){}
+  try{if(j)found=absorb(JSON.parse(j))||found}catch(e){}found=absorb(readLocal())||found;ready=true;if(found||save.rev){settle();write()}refresh();try{navigator.storage?.persist?.().catch(()=>{})}catch(e){}syncScores();syncSave(true)}
+const refresh=()=>{if(state==='menu'&&['title','levels','shop','hangar','scores','safe'].includes(scr)&&document.activeElement?.tagName!=='INPUT')show(scr)};
+// Online-Sicherung: der Schlüssel entsteht aus Spitzname und Geheimwort, das Wort selbst wird nirgends gespeichert
+const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+async function pilotKey(n,w){const e=new TextEncoder(),k=await crypto.subtle.importKey('raw',e.encode(w.trim().toLowerCase()),'PBKDF2',false,['deriveBits']);return hex(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:e.encode('zellvengers:'+n.trim().toLowerCase()),iterations:150000},k,128))}
+let saving=false;
+async function syncSave(look){
+  const url=window.ZELL_SCORES;if(!url||!save.key||!ready||saving||navigator.onLine===false)return'aus';saving=true;let out='ok';const at=`${url}/saves/${save.key}.json`;
+  const put=()=>{const rev=save.rev,{key,sent,scores,name,dev,...d}=save;return fetch(at,{method:'PUT',body:JSON.stringify({rev,j:JSON.stringify(d)})}).then(a=>{if(a.ok)save.sent=rev;return a})};
+  const get=async()=>{const g=await fetch(at,{cache:'no-store'});if(!g.ok)throw g.status;const d=await g.json();if(!d)return false;const before=JSON.stringify([save.gems,save.up,save.own,save.done]);absorb({...JSON.parse(d.j),rev:d.rev,dev:''});if(JSON.stringify([save.gems,save.up,save.own,save.done])!==before)out='geladen';return true};
+  try{let there=true;if(look)there=await get();if(!there||save.rev!==save.sent||out==='geladen'){let a=await put();if(!a.ok){await get();save.rev++;a=await put();if(!a.ok)throw a.status}}
+    try{const j=JSON.stringify(save);localStorage.setItem(KEY,j);idb('readwrite',o=>o.put(j,'save')).catch(()=>{})}catch(e){}if(look&&!there)out='neu';if(out==='geladen')refresh()}catch(e){out=e===401?'gesperrt':'fehler'}
+  saving=false;return out}
 function cleanScores(a){const o=[];if(Array.isArray(a))for(const s of a.slice(0,60))if(s&&typeof s.id==='string'&&Number.isFinite(s.p)&&s.p>0&&s.p<1e10)o.push({id:s.id.slice(0,24),n:String(s.n||'Pilot').slice(0,12),p:Math.floor(s.p),w:clamp(s.w|0,0,9999),s:clamp(s.s|0,0,SHIPS.length-1),d:clamp(s.d|0,0,2)});return o}
 // Tabellen von zwei Geräten zusammenlegen: gleiche Einträge nur einmal, die besten 20 bleiben
-function mergeScores(a){const m=new Map();for(const s of[...save.scores,...cleanScores(a)])m.set(s.id,s);save.scores=[...m.values()].sort((x,y)=>y.p-x.p).slice(0,20);store()}
+function mergeScores(a){const m=new Map();for(const s of[...save.scores,...cleanScores(a)])m.set(s.id,s);const old=JSON.stringify(save.scores);save.scores=[...m.values()].sort((x,y)=>y.p-x.p).slice(0,20);if(JSON.stringify(save.scores)!==old)store()}
 // Gemeinsame Tabelle im Netz (Adresse steht in config.js). Ohne Netz bleibt alles auf dem Gerät und wird später nachgereicht.
 let syncing=false;
 async function syncScores(){
@@ -429,7 +463,7 @@ async function syncScores(){
   try{const g=await fetch(url+'/scores.json',{cache:'no-store'});if(!g.ok)throw 0;const have=await g.json()||{};
     for(const s of[...save.scores])if(!have[s.id]){const a=await fetch(`${url}/scores/${encodeURIComponent(s.id)}.json`,{method:'PUT',body:JSON.stringify(s)});if(!a.ok&&a.status>=402)throw 0}
     mergeScores(Object.values(have).sort((a,b)=>b?.p-a?.p));if(scr==='scores')scores()}catch(e){}syncing=false}
-addEventListener('online',syncScores);
+addEventListener('online',()=>{syncScores();syncSave()});
 const myName=()=>save.name.trim()||'Pilot';
 const reached=d=>{let i=0;while(i<LEVELS.length&&save.done[i][d])i++;return i};
 
@@ -729,13 +763,13 @@ function launch(i,endless,diff){
   if(net.role==='host'){net.crew=net.crew.map(p=>p.slot===0?net.self(0):p);const crew=net.crew.map(({slot,name,type,up})=>({slot,name,type,up}));evq=[];net.send({t:'go',i,e:endless,d:diff,crew});begin(i,endless,diff,crew,0)}
   else if(!net.role)begin(i,endless,diff,[{slot:0,name:myName(),type:save.ship,up:save.up}],0);
 }
-function toMenu(s){if(net.role==='host'&&state==='play')net.send({t:'m'});state='menu';clearField();L=null;show(s||'title')}
+function toMenu(s){if(L&&state==='play'&&L.gems){save.gems+=L.gems;store()}if(net.role==='host'&&state==='play')net.send({t:'m'});state='menu';clearField();L=null;show(s||'title')}
 
 // ---------- Bildschirme ----------
 function show(id){
   if(id&&id!=='pause'&&id!=='result'&&state!=='play'&&L){clearField();L=null}
   scr=id;for(const s of document.querySelectorAll('.scr'))s.classList.toggle('on',s.id===id);document.body.classList.toggle('play',state==='play');document.body.classList.toggle('team',ships.length>1);$('#ult').style.visibility=$('#pz').style.visibility=id?'hidden':'';
-  if(id==='title')$('#name').value=save.name;if(id==='levels')levels();if(id==='hangar'){see=save.ship;card()}if(id==='shop')shop();if(id==='scores'){scores();syncScores()}if(id==='lobby')lobby();if(id)$('#'+id).scrollTop=0;sndText();
+  if(id==='title')$('#name').value=save.name;if(id==='levels')levels();if(id==='hangar'){see=save.ship;card()}if(id==='shop')shop();if(id==='scores'){scores();syncScores()}if(id==='lobby')lobby();if(id==='safe')safe();if(id==='title'){const b=$('#sv');b.textContent=save.key?'Spielstand online gesichert':'Spielstand sichern';b.classList.toggle('hint',!save.key)}if(id)$('#'+id).scrollTop=0;sndText();
 }
 const home=()=>net.role?'lobby':'title';
 function levels(){
@@ -750,6 +784,16 @@ function card(){
 }
 function shop(){document.querySelectorAll('.bank').forEach(e=>e.textContent=save.gems.toLocaleString('de-DE'));$('#ups').innerHTML=Object.entries(UPS).map(([k,u])=>{const l=save.up[k],f=l>=u.c.length;return`<div class="up"><b>${u.n}</b><p>${u.d}</p><div class="pp">${u.c.map((_,i)=>`<i class="${i<l?'on':''}"></i>`).join('')}</div><button data-u="${k}" ${f||save.gems<u.c[l]?'disabled':''}>${f?'Voll ausgebaut':u.c[l]+' Kristalle'}</button></div>`}).join('')}
 function scores(){const o=$('#table');o.replaceChildren(...save.scores.slice(0,10).map((s,i)=>{const li=document.createElement('li');for(const x of[i+1+'.',s.n,s.p.toLocaleString('de-DE')]){const e=document.createElement('span');e.textContent=x;li.append(e)}const m=document.createElement('small');m.textContent=`Welle ${s.w}, ${DIFFS[s.d].n}`;li.append(m);return li}));$('#shint').textContent=save.scores.length?(window.ZELL_SCORES?navigator.onLine===false?'Du bist offline. Deine Punkte werden hochgeladen, sobald du wieder Netz hast.':'Alle sehen diese Tabelle.':'Sobald ihr euch in einem Raum trefft, gleichen sich eure Tabellen ab.'):'Noch keine Einträge. Die erste Jagd wartet.'}
+const progress=()=>{const n=save.done.filter(d=>d.some(Boolean)).length,k=save.own.length;return`${n} Level, ${k===1?'ein Schiff':k+' Schiffe'}, ${save.gems.toLocaleString('de-DE')} Kristalle`};
+function safe(){const on=!!save.key;$('#s0').style.display=on?'none':'';$('#s1').style.display=on?'':'none';$('#sn').value=save.name;$('#sp').textContent=progress();$('#sm').textContent='';$('#gm').textContent=''}
+async function link(){
+  const n=$('#sn').value.trim(),w=$('#sw').value.trim(),m=x=>$('#sm').textContent=x;if(!n)return m('Trag zuerst deinen Spitznamen ein.');if(w.length<4)return m('Das Geheimwort braucht mindestens vier Zeichen.');
+  if(navigator.onLine===false)return m('Dafür brauchst du kurz Internet.');m('Einen Moment …');$('#sg').disabled=true;const old=save.key;let o;try{save.key=await pilotKey(n,w);save.name=n;o=await syncSave(true);for(let i=0;o==='aus'&&i<20;i++){await new Promise(k=>setTimeout(k,250));o=await syncSave(true)}}catch(e){o='fehler'}$('#sg').disabled=false;
+  if(!['ok','neu','geladen'].includes(o)){save.key=old;return m(o==='gesperrt'?'Die Online-Sicherung ist noch nicht eingeschaltet.':'Das hat nicht geklappt. Ist das Internet an?')}
+  $('#sw').value='';store();snd('up');safe();$('#sm').textContent=o==='neu'?'Neuer Pilot angelegt und gesichert. Merk dir das Geheimwort gut.':'Willkommen zurück! Dein Spielstand ist da.'}
+async function redeem(){
+  const c=$('#gc').value.toUpperCase().replace(/[^A-Z0-9]/g,''),m=x=>$('#gm').textContent=x;if(!c)return;const h=hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(c))),g=window.ZELL_GIFTS?.[h];
+  if(!g)return m('Diesen Code gibt es nicht.');if(save.gifts.includes(h.slice(0,12)))return m('Den Code hast du schon eingelöst.');save.gifts.push(h.slice(0,12));save.gems+=g.gems|0;save.own=[...new Set([...save.own,...g.own||[]])].sort((a,b)=>a-b);save.done=save.done.map((x,i)=>i<g.levels?[Math.max(2,x[0]),x[1],x[2]]:x);store();snd('up');$('#gc').value='';safe();m('Eingelöst! Dein Stand: '+progress())}
 function lobby(){
   const on=!!net.role,no=!net.can();$('#lobby [data-to=back]').textContent=on?'Raum verlassen':'Zurück';$('#l0').style.display=on?'none':'';$('#l1').style.display=on?'':'none';$('#mk').disabled=$('#jn').disabled=no;if(no)net.msg('Hier in der Vorschau geht nur Einzelspieler. Zusammen spielt ihr, sobald das Spiel auf eurer eigenen Adresse liegt.');
   if(!on)return;$('#lc').textContent=net.code;$('#lh').textContent=net.role==='host'?'Diesen Code tippen die anderen ein:':`Du bist im Raum von ${net.lead}.`;
@@ -768,6 +812,7 @@ document.addEventListener('click',e=>{
   else if(d.u){const u=d.u,c=UPS[u].c[save.up[u]];if(save.gems>=c){save.gems-=c;save.up[u]++;store();snd('up');shop();crewChanged()}}
   else if(b.classList.contains('snd')){save.sound=!save.sound;store();if(!save.sound&&ac)ac.suspend().catch(()=>{});else audio();sndText()}
 });
+$('#sg').onclick=link;$('#gg').onclick=redeem;$('#sw').addEventListener('keydown',e=>{if(e.key==='Enter')link()});$('#sx').onclick=()=>{save.key='';save.sent=0;store();safe()};
 $('#name').addEventListener('input',e=>{save.name=e.target.value;store()});
 $('#prev').onclick=()=>{see=(see+SHIPS.length-1)%SHIPS.length;card()};$('#next').onclick=()=>{see=(see+1)%SHIPS.length;card()};
 $('#pick').onclick=()=>{const l=LOCK[see];if(!save.own.includes(see)){if(!l.c||save.gems<l.c)return;save.gems-=l.c;save.own.push(see)}save.ship=see;store();snd('up');card();crewChanged()};
@@ -786,7 +831,7 @@ for(const k of['touchstart','touchmove'])cv.addEventListener(k,e=>e.preventDefau
 for(const k of['gesturestart','contextmenu'])document.addEventListener(k,e=>e.preventDefault());
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(state==='play'&&scr!=='pause'){if(/^(Arrow|Space)/.test(e.code))e.preventDefault();if(e.code==='Space'&&!e.repeat)fireUlt();if(/^(Arrow|Key[WASD])/.test(e.code))keys.add(e.code)}if(e.code==='Escape'||e.code==='KeyP')pause(scr!=='pause')});
 addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',()=>{keys.clear();if(!coop())pause(true)});
-document.addEventListener('visibilitychange',()=>{if(document.hidden){pause(true);store();ac?.suspend().catch(()=>{})}else audio()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){pause(true);store();clearTimeout(cloudT);syncSave();ac?.suspend().catch(()=>{})}else audio()});
 
 // ---------- Bildgröße ----------
 const rt=new T.WebGLRenderTarget(4,4,{type:T.HalfFloatType,samples:phone?2:4}),comp=new EffectComposer(ren,rt),bloom=new UnrealBloomPass(new T.Vector2(4,4),.34,.42,1.05);comp.addPass(new RenderPass(scene,cam));
@@ -825,7 +870,6 @@ function loop(n){requestAnimationFrame(loop);const raw=(n-old)/1000;old=n;if(doc
   cnt++;if(cnt>40&&raw<.3){slow=lerp(slow,raw,.05);if(slow>.024&&ratio>.8){ratio=Math.max(.8,ratio*.86);cnt=0;slow=.016;size()}}}
 setSector(0);size();show('title');
 const hash=location.hash.slice(1).toUpperCase();if(/^[A-Z]{4}$/.test(hash)){$('#code').value=hash;show('lobby')}
-window.zell={BOSS,MAKE,spawnBoss,setSector,addFoe,SHIPS,step,draw,launch,begin,net,save,store,result,get s(){return{state,scr,L,ships,me,foes,balls,items,B,ult,X,ZB}},tgt,LEVELS,gl:{cam,scene,comp,sky,playerShip,rim,V},syncScores,ulti(){ult=100;fireUlt()},gun(v){L.gun=v},show};
-$('#load').style.opacity=0;setTimeout(()=>$('#load').remove(),700);requestAnimationFrame(loop);
-syncScores();
+window.zell={absorb,syncSave,pilotKey,recover,progress,BOSS,MAKE,spawnBoss,setSector,addFoe,SHIPS,step,draw,launch,begin,net,save,store,result,get s(){return{state,scr,L,ships,me,foes,balls,items,B,ult,X,ZB}},tgt,LEVELS,gl:{cam,scene,comp,sky,playerShip,rim,V},syncScores,ulti(){ult=100;fireUlt()},gun(v){L.gun=v},show};
+recover();$('#load').style.opacity=0;setTimeout(()=>$('#load').remove(),700);requestAnimationFrame(loop);
 if('serviceWorker'in navigator&&window.isSecureContext&&window.top===window)navigator.serviceWorker.register('sw.js').catch(()=>{});
