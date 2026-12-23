@@ -1,5 +1,5 @@
 // Legt das ganze Spiel auf dem Gerät ab, damit der Einzelspieler ohne Internet läuft. Bei jeder neuen Fassung VERSION erhöhen.
-const VERSION='zellvengers-2';
+const VERSION='zellvengers-3';
 const FILES=["./", "style.css", "config.js", "game.js", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png", "vendor/jsm/postprocessing/EffectComposer.js", "vendor/jsm/postprocessing/MaskPass.js", "vendor/jsm/postprocessing/OutputPass.js", "vendor/jsm/postprocessing/Pass.js", "vendor/jsm/postprocessing/RenderPass.js", "vendor/jsm/postprocessing/ShaderPass.js", "vendor/jsm/postprocessing/UnrealBloomPass.js", "vendor/jsm/shaders/CopyShader.js", "vendor/jsm/shaders/LuminosityHighPassShader.js", "vendor/jsm/shaders/OutputShader.js", "vendor/jsm/utils/BufferGeometryUtils.js", "vendor/peerjs.min.js", "vendor/saira-600.woff2", "vendor/saira-800.woff2", "vendor/three.module.min.js"];
 self.addEventListener('install',e=>e.waitUntil(caches.open(VERSION).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('zellvengers-')&&x!==VERSION).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
