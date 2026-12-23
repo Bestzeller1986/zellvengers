@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><title>Zellvengers</title>
+<meta name="claude:search" content="Zellvengers: düsterer 3D-Weltraum-Shooter für einen bis drei Spieler. 15 Level in drei Sektoren mit Endgegnern, Endlos-Jagd mit Highscore, Werkstatt für Waffen und acht freispielbare Raumschiffe. Mit Maus, Tastatur, Gamepad oder Touch. Arcade, Shoot 'em up, Koop.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="Zellvengers"><meta name="theme-color" content="#050507">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+</head><body>
+<div id="vig"></div><div id="hit"></div>
+<div id="hud">
+  <div id="crew"></div>
+  <div id="mid"><b id="bn"></b><div class="bar" id="bb"><i></i></div><div id="prog"></div></div>
+  <div id="score"><div>0</div><span></span></div>
+  <div id="kit"><div id="gun"></div><div id="lv"><i></i><i></i><i></i><i></i><i></i></div><div class="gem"><svg width="13" height="19" viewBox="0 0 13 19"><path d="M6.5 0 13 9.5 6.5 19 0 9.5z" fill="#ffd23a"/></svg><span id="gems">0</span></div></div>
+  <button id="ult" aria-label="Superschlag"><i></i><span>Super</span></button>
+  <button id="pz" aria-label="Pause">Pause</button>
+</div>
+<div id="tags"></div>
+<div id="big"></div>
+
+<section id="title" class="scr">
+  <h1>Zellvengers</h1>
+  <input id="name" maxlength="12" placeholder="Dein Spitzname" aria-label="Dein Spitzname" autocomplete="off">
+  <div class="col"><button class="go" data-to="levels">Allein spielen</button><button data-act="endless">Highscore-Jagd</button><button data-to="lobby">Zusammen spielen</button><button data-to="hangar">Hangar</button><button data-to="shop">Werkstatt</button><button data-to="scores">Highscores</button></div>
+  <button class="snd small">Ton</button>
+</section>
+
+<section id="levels" class="scr"><h2>Sektoren</h2>
+  <div class="seg" id="diff"><button data-d="0">Normal</button><button data-d="1">Hart</button><button data-d="2">Albtraum</button></div>
+  <div id="lvl"></div><div class="foot"><button data-to="back">Zurück</button></div></section>
+
+<section id="hangar" class="scr"><div id="info"><div id="cnt"></div><h1></h1><p></p><div id="stats"></div><div id="lock"></div></div>
+  <div class="foot"><button data-to="back">Zurück</button><button id="prev">Voriges</button><button id="next">Nächstes</button><button id="pick" class="go"></button></div></section>
+
+<section id="shop" class="scr"><h2>Werkstatt</h2><p class="gem big"><svg width="16" height="23" viewBox="0 0 13 19"><path d="M6.5 0 13 9.5 6.5 19 0 9.5z" fill="#ffd23a"/></svg><span class="bank"></span></p><div id="ups"></div><div class="foot"><button data-to="back">Zurück</button></div></section>
+
+<section id="scores" class="scr"><h2>Highscore-Jagd</h2><ol id="table"></ol><p id="shint"></p><div class="foot"><button data-to="back">Zurück</button><button class="go" data-act="endless">Jagd starten</button></div></section>
+
+<section id="lobby" class="scr"><h2>Zusammen spielen</h2>
+  <div id="l0"><p>Bis zu drei Spieler, jeder an seinem Gerät. Einer macht den Raum auf, die anderen tippen den Code ein.</p><button class="go" id="mk">Raum aufmachen</button><div class="join"><input id="code" maxlength="4" placeholder="Code" aria-label="Raumcode" autocapitalize="characters" autocomplete="off"><button id="jn">Mitfliegen</button></div></div>
+  <div id="l1"><p id="lh"></p><div id="lc"></div><ul id="lp"></ul><button class="go" id="lgo">Level auswählen</button></div>
+  <p id="lm" role="status"></p><div class="foot"><button data-to="back">Zurück</button><button data-to="hangar">Schiff wechseln</button></div></section>
+
+<section id="result" class="scr"><h1 id="rh"></h1><div id="rs"></div><p id="rp"></p><div id="ru"></div><div class="col"><button class="go" id="rn"></button><button data-to="shop">Werkstatt</button><button data-to="hangar">Hangar</button><button id="rx">Zum Menü</button></div></section>
+
+<section id="pause" class="scr"><h2>Pause</h2><div class="col"><button class="go" id="pc">Weiter</button><button id="pr">Neu starten</button><button id="pq">Aufgeben</button><button class="snd">Ton</button></div></section>
+
+<div id="load"><b>Zellvengers</b>Triebwerke starten …</div>
+<script>addEventListener('error',e=>{const l=document.getElementById('load');if(l)l.textContent='Das Spiel konnte auf diesem Gerät nicht starten.'},true)</script>
+<script src="config.js"></script>
+<script type="module" src="game.js"></script>
+</body></html>
